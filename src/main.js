@@ -1,20 +1,11 @@
 import {engine} from './engine.js'
 import {sound} from './audio.js'
 import {icon,token} from './buttons.js'
-import {titles,rng} from './palette.js'
+import {titles} from './palette.js'
 const $=id=>document.getElementById(id), canvas=$('world'),main=document.querySelector('main'), dialog=document.querySelector('dialog')
 let style=0, painting=false, tool='paint',ink=1, audio=false,timer
 const world=engine(canvas,(s,auto)=>{style=s;icon('auto',auto?'pause':'auto');label('auto',auto?'暂停演出':'自动演出');show()})
 if(import.meta.env.DEV)window.world=world
-const grain=document.createElement('canvas'),r=rng(5032)
-grain.width=grain.height=300
-const ctx=grain.getContext('2d'),pix=ctx.createImageData(300,300)
-for(let i=0;i<pix.data.length;i+=4){
-  pix.data[i]=pix.data[i+1]=pix.data[i+2]=r()*255
-  pix.data[i+3]=255
-}
-ctx.putImageData(pix,0,0)
-$('paper').style.backgroundImage='url('+grain.toDataURL()+')'
 function label(id,txt){$(id).setAttribute('aria-label',txt)}
 function toast(msg){
   $('notice').textContent=msg;$('notice').classList.add('on')

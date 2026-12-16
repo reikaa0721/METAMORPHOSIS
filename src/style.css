@@ -1,12 +1,11 @@
 @font-face{font-family:Brush;src:url(/title.ttf)}
 @font-face{font-family:Song;src:url(/serif.otf)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color:#fff9e9;font:15px Song,serif;--glass:rgba(12,27,33,.83);--edge:1px solid #fff6dc47;--swatch:clamp(35px,3.1vw,54px);--gap:clamp(11px,1vw,18px)}
+:root{color:#fff9e9;font:15px Song,serif;--glass:rgba(12,27,33,.89);--edge:1px solid #fff6dc47;--swatch:clamp(35px,3.1vw,54px);--gap:clamp(11px,1vw,18px)}
 body{margin:0;background:#193b46;overflow:hidden;user-select:none}
-main,#world,#paper{position:fixed;inset:0;width:100%;height:100%}
+main,#world{position:fixed;inset:0;width:100%;height:100%}
 #world{touch-action:none;cursor:grab}
 #world:active{cursor:grabbing}
-#paper{pointer-events:none;opacity:.14;mix-blend-mode:soft-light}
 main:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#081c2885,transparent 18%,transparent 70%,#0619249c);transition:opacity .4s}
 header,footer{position:absolute;z-index:1;transition:opacity .35s}
 header{inset:clamp(22px,3.5vh,44px) clamp(25px,3vw,65px) auto;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
@@ -18,8 +17,8 @@ h1,h2{margin:0;font:400 56px/.96 Brush,serif;letter-spacing:.015em}
 #brand span{border-left:1px solid #fff9e88c;padding:4px 0 4px 19px;margin-top:5px;text-shadow:0 1px 2px #132a35}
 button{font:inherit;color:inherit;display:grid;place-items:center;border:0;outline-offset:5px;cursor:pointer;position:relative;background:none;padding:0;width:42px;height:42px;flex:none;border-radius:50%;transition:background .2s,transform .2s}
 button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-nav button,#dock,#tools,dialog,#notice{background:var(--glass);border:var(--edge);box-shadow:0 5px 20px #04132430;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
-nav button{background:rgba(12,30,38,.46)}
+nav button,#dock,#tools,dialog,#notice{background:var(--glass);border:var(--edge);box-shadow:0 5px 20px #04132430}
+nav button{background:rgba(12,30,38,.56)}
 nav button[aria-pressed=true],#brush.active,#tools .active{color:#102732;background:#fff4dd}
 nav button:last-child svg{width:20px}
 footer{left:50%;transform:translateX(-50%);bottom:max(3.8vh,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:16px;max-width:96%}

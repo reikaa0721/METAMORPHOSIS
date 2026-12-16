@@ -64,4 +64,18 @@ export function surface(c,s,front){
     }
   }
   c.restore()
+
+  // Set the tooth of the paper once, including on the moving carriage.
+  const tooth=[.14,.125,.06,.18,0,.07,.028,.095,.048,.045,.17,.085][s]
+  if(!tooth)return
+  const pixels=c.getImageData(0,0,w,h),d=pixels.data
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]===0)continue
+    const v=(r()-.5)*tooth
+    for(let j=i;j<i+3;j++){
+      const l=d[j]/255
+      d[j]+=510*v*l*(1-l)
+    }
+  }
+  c.putImageData(pixels,0,0)
 }
