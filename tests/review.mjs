@@ -39,6 +39,7 @@ async function fps(){
 }
 try{
   stats.status=(await page.goto(url)).status()
+  stats.build=await page.locator("script[type=module]").first().getAttribute("src")
   await page.waitForSelector('#world.ready')
   stats.firstMs=Math.round(await page.evaluate(()=>framesDrawn[0]))
   stats.styles.push(await page.textContent('b'))
