@@ -51,11 +51,11 @@ export function river(c,p,s,r) {
   c.globalAlpha=1
 }
 
-export function current(c,p,s,t,train,x) {
+export function current(c,p,s,t,train,trains) {
   c.save()
   const r=rng(191)
   // Thin mirrored slices scroll independently of the carriage.
-  for(let i=0;i<34;i++) {
+  for(const x of trains)for(let i=0;i<34;i++) {
     const d=i/34
     c.globalAlpha=(1-d)*.44
     const dx=sin(2*t+i*3)*16+sin(i+t)*12

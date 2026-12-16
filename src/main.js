@@ -100,16 +100,17 @@ bind('reset',world.clear)
 bind('undo',world.undo)
 
 const touches=new Map()
-let moved=false,lastTap=0
+let moved=false,lastTap=0,pinching=false
 function stroke(x,y) {world.paint(x,y,+$('size').value,tool)}
 function cursor(e){
   if(!painting||e.pointerType==='touch')return
   Object.assign($('cursor').style,{display:'block',left:e.clientX+'px',top:e.clientY+'px',width:$('size').value*2+'px',height:$('size').value*2+'px'})
 }
 canvas.onpointerdown=e=>{
+  if(!canvas.classList.contains("ready"))return
   canvas.setPointerCapture(e.pointerId)
   touches.set(e.pointerId,[e.clientX,e.clientY])
-  moved=touches.size>1
+  moved=touches.size>1;pinching=moved
   cursor(e)
   if(painting&&touches.size===1){world.begin();stroke(e.clientX,e.clientY)}
   if(painting&&touches.size===2)world.undo()
@@ -126,7 +127,7 @@ canvas.onpointermove=e=>{
     const [a,b]=[...touches].find(([id])=>id!==e.pointerId)[1]
     world.magnify((x+a)/2,(y+b)/2,Math.hypot(x-a,y-b)/Math.max(1,Math.hypot(px-a,py-b)))
     world.pan((x-px)/2,(y-py)/2)
-  }else if(painting){
+  }else if(painting&&!pinching){
     const n=Math.ceil(d/($('size').value*.18))
     for(let j=1;j<=n;j++)stroke(px+(x-px)*j/n,py+(y-py)*j/n)
   }else world.pan(x-px,y-py)
@@ -141,7 +142,7 @@ canvas.onpointerup=e=>{
     lastTap=performance.now()
   }
 }
-canvas.onwheel=e=>{e.preventDefault();world.magnify(e.clientX,e.clientY,Math.exp(-e.deltaY*.0012))}
+canvas.onwheel=e=>{e.preventDefault();if(!canvas.classList.contains("ready"))return;world.magnify(e.clientX,e.clientY,Math.exp(-e.deltaY*.0012))}
 document.onkeydown=e=>{
   if(dialog.open)return
   if(e.key==='Escape'){if(painting)toggle();main.classList.remove('zen')}

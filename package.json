@@ -4,7 +4,8 @@
   "description": "万象 · A living landscape in twelve media",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "test": "node tests/review.mjs"
   },
   "repository": {
     "type": "git",

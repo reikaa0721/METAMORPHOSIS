@@ -13,13 +13,13 @@ function impasto(c,w,h,r) {
       if(!data[i+3])continue
       const d=v(i+12)-v(i-12),e=v(i+12*w)-v(i-12*w)
       const a=(Math.abs(d)+Math.abs(e)>60?Math.atan2(-d,e):Math.sin(x/90)*.45+Math.cos(y/40)*.45)+(r()-.5)
-      const dx=Math.cos(a)*radius*1.2,dy=Math.sin(a)*radius*1.2,l=(r()-.5)*49
-      c.globalAlpha=pass?.55:.7
+      const dx=Math.cos(a)*radius*1.2,dy=Math.sin(a)*radius*1.2,l=(r()-.5)*36
+      c.globalAlpha=pass?.49:.57
       c.strokeStyle='rgb('+(data[i]+l)+','+(data[i+1]+l)+','+(data[i+2]+l)+')'
       c.lineWidth=radius*(.6+r()*.66)
       c.beginPath();c.moveTo(x-dx,y-dy);c.quadraticCurveTo(x+dy*.43,y-dx*.43,x+dx,y+dy);c.stroke()
       c.strokeStyle=l>0?'#fff4ca':'#291e50'
-      c.globalAlpha=.21;c.lineWidth=.88;c.stroke()
+      c.globalAlpha=.145;c.lineWidth=.88;c.stroke()
     }
   }
 }

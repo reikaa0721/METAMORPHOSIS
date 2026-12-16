@@ -28,7 +28,8 @@ export function engine(canvas,update){
     canvas.width=layer.canvas.width=Math.round(innerWidth*dpr)
     canvas.height=layer.canvas.height=Math.round(innerHeight*dpr)
   }
-  resize();addEventListener('resize',resize)
+  resize();let resizing=false
+  addEventListener('resize',()=>{resizing=true})
   function pump(){
     if(busy||!jobs.length)return
     const s=jobs.shift()
@@ -103,6 +104,7 @@ export function engine(canvas,update){
     for(const [s,c] of masks){
       const a=sheet(800,396)
       a.drawImage(c.canvas,0,0)
+      a.area=c.area?.slice()
       state.push([s,a])
     }
     history.push(state)
@@ -128,6 +130,10 @@ export function engine(canvas,update){
     for(const [s,c] of masks){
       const add=mode!=='erase'&&s===brush
       if(!add&&mode==='mix')continue
+      if(add){
+        const [l,t,r,h]=c.area||[800,396,0,0]
+        c.area=[Math.min(l,a-rad),Math.min(t,b-rad),Math.max(r,a+rad),Math.max(h,b+rad)]
+      }
       const g=c.createRadialGradient(a,b,rad*.03,a,b,rad)
       g.addColorStop(0,'black');g.addColorStop(mode==='mix'?.15:.53,'#000000ed');g.addColorStop(1,'#00000000')
       c.globalCompositeOperation=add?'source-over':'destination-out'
@@ -151,6 +157,15 @@ export function engine(canvas,update){
     if(!plate)return
     const {back,car,front:plants}=plate
     const c=mask?layer:view,p=palettes[s]
+    let rect
+    if(mask?.area){
+      const [l,u,r,d]=mask.area
+      const a=Math.max(0,Math.floor((l*2.5-202-left)*scaleX)), b=Math.max(0,Math.floor((u*2.5-2-top)*scaleY))
+      const w=Math.min(canvas.width,Math.ceil((r*2.5-198-left)*scaleX))-a, h=Math.min(canvas.height,Math.ceil((d*2.5+2-top)*scaleY))-b
+      if(w<=0||h<=0)return
+      rect=[a,b,w,h]
+      c.save();c.resetTransform();c.beginPath();c.rect(...rect);c.clip()
+    }
     c.setTransform(scaleX,0,0,scaleY,-left*scaleX,-top*scaleY)
     c.imageSmoothingEnabled=s!==4
     const hz=s===9?10:s===4?14:s===5?20:0
@@ -158,20 +173,21 @@ export function engine(canvas,update){
     const x=X+(time-t)*66
     c.drawImage(back,-200,0,2000,990)
     // Flow carried by the current is independent of the pigment field.
-    const dy=s===4?7:4
+    const dy=s===4?8:6
     for(let y=652;y<946;y+=dy){
       const wave=sin(time*1.66+y*.28)+sin(time*1.37+y*.07)
       const shift=wave*(2+(y-650)*.015)
       c.drawImage(back,0,y*back.height/990,back.width,dy*back.height/990,-200+shift,y,2000,dy)
     }
-    current(c,p,s,time,car,x)
-    c.drawImage(car,x-356,405+sin(time*15)*.43,800,160)
+    const trains=[x-1740,x,x+1740].filter(a=>a>-650&&a<2190)
+    current(c,p,s,time,car,trains)
+    for(const a of trains)c.drawImage(car,a-356,405+sin(time*15)*.43,800,160)
     c.save()
     const drift=sin(time*.84)*1.4+gust*2
     c.transform(1,-.0008*sin(time),-drift/900,1,drift,0)
     c.drawImage(plants,-200,0,2000,990)
     c.restore()
-    people(c,p,s,time)
+    if(!mask?.area||mask.area[0]<245&&mask.area[3]>226)people(c,p,s,time)
     life(c,p,s,time,gust)
     if(mask){
       c.imageSmoothingEnabled=true
@@ -179,7 +195,7 @@ export function engine(canvas,update){
       c.drawImage(mask.canvas,-200,0,2000,990)
       c.globalCompositeOperation='source-over'
       view.resetTransform()
-      if(mask!==field) view.drawImage(c.canvas,0,0)
+      if(rect){c.restore();view.drawImage(c.canvas,...rect,...rect)}
       else {
         // The fresh pigment pulls into long ribbons as the wet edge advances.
         const w=c.canvas.width,h=c.canvas.height
@@ -200,6 +216,7 @@ export function engine(canvas,update){
     const dt=prev?Math.min(.13,(now-prev)/1000):0
     prev=now;elapsed+=dt
     const start=performance.now()
+    if(resizing){resize();resizing=false}
     const t=elapsed
     if(auto&&t>next&&!transition&&cache.has(desired))select((desired+1)%12,true)
     if(!transition&&!retract&&base!==desired&&cache.has(desired))transition={to:desired,start:t,flip:desired<base}
@@ -208,13 +225,13 @@ export function engine(canvas,update){
     }
     const intro=smooth(clamp(t/9.5,0,1))
     const a=canvas.width/canvas.height
-    const h=(a<1?977:900)/(zoom*(1+.055*(1-intro)))
+    const h=(a<1?977:900)/(zoom*(1+(a<1?.015:.055)*(1-intro)))
     const w=Math.min(Math.max(a,a>=1.25?1.68:a)*h,1980/zoom)
-    const x0=(a<1?875:800)+(cx-810)-(a<1?9:47)*(1-intro)+5*sin(.23*t)
+    const x0=(a<1?893:800)+(cx-810)-(a<1?-5:47)*(1-intro)+5*sin(.23*t)
     left=clamp(x0-w/2,-195,1795-w)
     top=clamp(cy-h*.5-19*(1-intro)+3*sin(.28*t)+(a<1?39:0),0,986-h)
     scaleX=canvas.width/w;scaleY=canvas.height/h
-    const X=((t*66+1050)%2440)-440
+    const X=((t*66+680)%1740)-70
     const gust=smooth(clamp((t-3.2)/4,0,1))
     position(X)
     render(base,null,t,X,gust)
@@ -236,8 +253,8 @@ export function engine(canvas,update){
     if(first){first=false;canvas.classList.add('ready')}
     framed+=dt;cost+=performance.now()-start
     if(++n===80){
-      if((cost/n>29||framed/n>.055)&&quality>(mobile?.7:.88)){quality*=.85;resize()}
-      else if(framed/n<.032&&cost/n<14&&quality<1){quality=Math.min(1,quality/.85);resize()}
+      if((cost/n>29||framed/n>.055)&&quality>(mobile?.7:.88)){quality*=.85;resizing=true}
+      else if(framed/n<.032&&cost/n<14&&quality<1){quality=Math.min(1,quality/.85);resizing=true}
       cost=n=framed=0
     }
   }
