@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#193a46">
+<title>万象 · METAMORPHOSIS</title>
+<meta name="description" content="在富士山下的春日小镇，随电车穿行于十二种画风之间。用世界画笔为河岸着色。">
+<link rel="icon" href="/seal.svg">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main>
+<canvas id="world" aria-label="富士山下的日式小镇。拖动平移，滚轮缩放，方向键切换风格。"></canvas>
+<div id="paper"></div>
+<div id="cursor"></div>
+<header>
+<div id="brand"><h1>万象</h1><img src="/seal.svg" alt=""><span>METAMORPHOSIS</span></div>
+<nav aria-label="作品操作">
+<button id="audio" aria-label="开启声音"></button>
+<button id="save" aria-label="保存画面"></button>
+<button id="full" aria-label="全屏"></button>
+<button id="help" aria-label="操作指南"></button>
+</nav>
+</header>
+<footer>
+<div id="caption">
+<button id="prev" aria-label="上一种风格"></button>
+<div aria-live="polite"><b></b><small></small></div>
+<button id="next" aria-label="下一种风格"></button>
+</div>
+<div id="tools" hidden>
+<button id="paint" aria-label="绘制">绘制</button>
+<button id="mix" aria-label="混合">混合</button>
+<button id="erase" aria-label="擦除">擦除</button>
+<i></i><input type="range" id="size" min="14" max="170" value="74" aria-label="画笔大小">
+<i></i><button id="undo" aria-label="撤销"></button>
+<button id="reset" aria-label="清空"></button>
+</div>
+<div id="dock">
+<button id="auto" aria-label="自动演出"></button>
+<i></i>
+<div id="styles" aria-label="风格"></div>
+<i></i>
+<button id="brush" aria-label="世界画笔"></button>
+</div>
+</footer>
+<div id="notice" role="status"></div>
+</main>
+<dialog>
+<button id="close" aria-label="关闭"></button>
+<h2>万象</h2>
+<small>METAMORPHOSIS</small>
+<p>沿着河岸散步，听一列电车穿过十二种画境。</p>
+<dl>
+<dt>游览</dt><dd>拖动画面，滚轮或双指缩放，双击回到初始视角。</dd>
+<dt>画风</dt><dd>选择画片或按 ← → 切换。点击播放键，跟随画卷自动游览。</dd>
+<dt>画笔</dt><dd>开启画笔，选择画风后在风景中涂抹。混合可以叠色，擦除可露出底画。再次点击画笔结束绘制。</dd>
+<dt>观景</dt><dd>轻点画面隐藏或恢复界面。相机可保存当前画作。</dd>
+</dl>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

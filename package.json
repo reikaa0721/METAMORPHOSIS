@@ -1,0 +1,23 @@
+{
+  "name": "metamorphosis",
+  "version": "1.0.0",
+  "description": "万象 · A living landscape in twelve media",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reikaa0721/METAMORPHOSIS.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/reikaa0721/METAMORPHOSIS/issues"
+  },
+  "homepage": "https://github.com/reikaa0721/METAMORPHOSIS#readme",
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}
