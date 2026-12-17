@@ -89,10 +89,14 @@ bind('brush',toggle)
 for(const id of ['paint','mix','erase'])$(id).onclick=()=>mode(id)
 bind('reset',world.clear)
 bind('undo',world.undo)
+bind('redo',world.redo)
 
 const touches=new Map()
 let moved=false,lastTap=0,pinching=false
-function stroke(x,y) {world.paint(x,y,+$('size').value,tool)}
+function stroke(x,y,e) {
+  const pressure=e.pointerType==='pen'?.28+.96*e.pressure:1
+  world.paint(x,y,+$('size').value*pressure,tool)
+}
 function cursor(e){
   if(!painting||e.pointerType==='touch')return
   Object.assign($('cursor').style,{display:'block',left:e.clientX+'px',top:e.clientY+'px',width:$('size').value*2+'px',height:$('size').value*2+'px'})
@@ -103,7 +107,7 @@ canvas.onpointerdown=e=>{
   touches.set(e.pointerId,[e.clientX,e.clientY])
   moved=touches.size>1;pinching=moved
   cursor(e)
-  if(painting&&touches.size===1){world.begin();stroke(e.clientX,e.clientY)}
+  if(painting&&touches.size===1){world.begin();stroke(e.clientX,e.clientY,e)}
   if(painting&&touches.size===2)world.undo()
 }
 canvas.onpointermove=e=>{
@@ -120,7 +124,7 @@ canvas.onpointermove=e=>{
     world.pan((x-px)/2,(y-py)/2)
   }else if(painting&&!pinching){
     const n=Math.ceil(d/($('size').value*.18))
-    for(let j=1;j<=n;j++)stroke(px+(x-px)*j/n,py+(y-py)*j/n)
+    for(let j=1;j<=n;j++)stroke(px+(x-px)*j/n,py+(y-py)*j/n,e)
   }else world.pan(x-px,y-py)
 }
 canvas.onpointerleave=()=>$('cursor').style.display='none'
@@ -141,6 +145,6 @@ document.onkeydown=e=>{
   if(e.key==='ArrowRight'||e.key==='ArrowLeft')choose((painting?ink:style)+(e.key==='ArrowRight'?1:-1))
   if(e.code==='Space'){e.preventDefault();$('auto').click()}
   if(e.code==='KeyB')toggle()
-  if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)){e.preventDefault();world.undo()}
+  if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?world.redo():world.undo()}
   if(e.code==='KeyH')main.classList.toggle('zen')
 }

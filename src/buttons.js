@@ -11,6 +11,7 @@ const icons={
  pause:'M6 5h3v14H6zm9 0h3v14h-3z',
  brush:'M8 14Q9 10 19 3C22 1 23 2 21 5Q14 15 11 16M8 14C3 13 6 19 2 20C8 22 12 20 11 16Z',
  undo:'M9 5l-6 6 6 6M3 11h11q7 0 7 8',
+ redo:"M15 5l6 6-6 6M21 11H10q-7 0-7 8",
  reset:'M4 7h16m-11 0V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6',
  close:'M5 5l14 14M5 19L19 5'
 }

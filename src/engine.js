@@ -1,3 +1,4 @@
+import {ferry} from './ferry.js'
 import {palettes, rng} from './palette.js'
 import {people} from './bank.js'
 import {current,life} from './river.js'
@@ -14,7 +15,7 @@ const smooth=t=>t*t*(3-2*t)
 export function engine(canvas,update){
   const view=canvas.getContext('2d',{alpha:false})
   const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
-  const cache=new Map(), masks=new Map(), history=[]
+  const cache=new Map(), masks=new Map(), history=[],future=[]
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700
   const q=mobile?.84:clamp(Math.round(innerWidth*devicePixelRatio/150)/10,1,1.7)
   const memory=mobile?94:260
@@ -38,7 +39,7 @@ export function engine(canvas,update){
     worker.postMessage({s,q:s===2?Math.min(q,1.15):q})
   }
   function request(s) {
-    if(!cache.has(s)){jobs.unshift(s);pump()}
+    if(!cache.has(s)){jobs=jobs.filter(id=>id!==s);jobs.unshift(s);pump()}
   }
   function trim(){
     let mb=0
@@ -62,16 +63,23 @@ export function engine(canvas,update){
   // computed once in world coordinates; motion through it stays independent.
   const field=sheet(600,297),pixels=field.createImageData(600,297)
   const lag=new Float32Array(600*297),r=rng(122)
+  const rings=lag.slice(),folds=lag.slice(),tide=lag.slice()
   for(let j=0,k=0;j<297;j++)for(let i=0;i<600;i++,k++){
     const x=i/600,y=j/297,dx=x-.49,dy=y-.54
     const radius=Math.hypot(dx,dy*.54)
     lag[k]=x+.067*sin(y*7+3*x)+.03*sin(y*18+x*9)+.011*sin(y*49)+.008*sin(x*52+y*59)+.022*r()+.065*sin(31*radius+Math.atan2(dy,dx)*2)*Math.exp(-4*radius)
+    const u=x-.61,v=(y-.21)*.495
+    const rad=Math.hypot(u,v)
+    rings[k]=rad*1.31+.034*sin(12*Math.atan2(v,u)+21*rad)+.017*r()
+    folds[k]=.76*y+.24*x+.065*Math.abs(sin(x*18))+.008*r()
+    tide[k]=1-y+.075*sin(17*x+y*8)+.036*sin(x*43-y*21)+.022*r()
   }
+  const fields=[lag,lag,tide,folds,folds,folds,lag,rings,folds,rings,tide,rings]
   let front=0
-  function wave(progress,flip){
+  function wave(progress,flip,values=lag){
     front=progress
     const v=progress*1.36-.18,d=pixels.data
-    for(let i=0;i<lag.length;i++)d[4*i+3]=(v-(flip?1-lag[i]:lag[i]))*4400+130
+    for(let i=0;i<lag.length;i++)d[4*i+3]=(v-(flip?1-values[i]:values[i]))*4400+130
     field.putImageData(pixels,0,0)
   }
 
@@ -92,14 +100,17 @@ export function engine(canvas,update){
   }
   function play(){
     auto=!auto
-    if(auto)select((desired+1)%12,true)
+    if(auto){
+      touring=!matchMedia('(prefers-reduced-motion: reduce)').matches
+      tourStart=elapsed
+      select((desired+1)%12,true)
+    }
     else update(desired,false)
   }
 
   // Strokes are stored independently per medium, anchored to the landscape.
   function choose(s){brush=s;request(s)}
-  function begin(){
-    stopIntro()
+  function snapshot(){
     const state=[]
     for(const [s,c] of masks){
       const a=sheet(800,396)
@@ -107,18 +118,36 @@ export function engine(canvas,update){
       a.area=c.area?.slice()
       state.push([s,a])
     }
-    history.push(state)
+    return state
+  }
+  function begin(){
+    stopIntro();future.length=0
+    history.push(snapshot())
     if(history.length>8)history.shift()
   }
   function clear(){begin();masks.clear();trim()}
-  function undo(){
-    if(history.length){
+  function rewind(from,to){
+    if(from.length){
+      to.push(snapshot())
       masks.clear()
-      for(const [s,c] of history.pop()){masks.set(s,c);request(s)}
+      for(const [s,c] of from.pop()){masks.set(s,c);request(s)}
     }
   }
+  const undo=()=>rewind(history,future),redo=()=>rewind(future,history)
   function point(x,y){
     return [left+x*canvas.width/innerWidth/scaleX,top+y*canvas.height/innerHeight/scaleY]
+  }
+  // Scatter pigment around the tip once. Rescaling the stamp preserves its bristles.
+  const tips={}
+  for(const mode of ['paint','erase','mix']){
+    const tip=sheet(160,160), image=tip.createImageData(160,160)
+    for(let j=0;j<160;j++)for(let i=0;i<160;i++){
+      const x=i-80,y=j-80
+      let d=Math.hypot(x,y)/80
+      if(mode==='paint')d+=.035*sin(x*.68+y*.19)+.018*sin(y*1.32)+.095*(r()-.5)
+      image.data[4*(i+j*160)+3]=255*smooth(clamp((1-d)/(mode==='mix'?.9:.48),0,1))
+    }
+    tip.putImageData(image,0,0);tips[mode]=tip.canvas
   }
   function paint(x,y,size,mode){
     const [u,v]=point(x,y),a=(u+200)*.4,b=v*.4,rad=size*canvas.width/innerWidth/scaleX*.4
@@ -134,23 +163,25 @@ export function engine(canvas,update){
         const [l,t,r,h]=c.area||[800,396,0,0]
         c.area=[Math.min(l,a-rad),Math.min(t,b-rad),Math.max(r,a+rad),Math.max(h,b+rad)]
       }
-      const g=c.createRadialGradient(a,b,rad*.03,a,b,rad)
-      g.addColorStop(0,'black');g.addColorStop(mode==='mix'?.15:.53,'#000000ed');g.addColorStop(1,'#00000000')
       c.globalCompositeOperation=add?'source-over':'destination-out'
       c.globalAlpha=mode==='mix'?.155:1
-      c.fillStyle=g;c.fillRect(a-rad,b-rad,rad*2,rad*2)
+      c.drawImage(tips[mode],a-rad,b-rad,rad*2,rad*2)
     }
   }
+  let touring=false,tourStart=0
+  function takeControl(){touring=false}
   function pan(x,y){
+    takeControl()
     cx-=x*canvas.width/innerWidth/scaleX
     cy-=y*canvas.height/innerHeight/scaleY
   }
   function magnify(x,y,k){
+    takeControl()
     const [a,b]=point(x,y),old=zoom
     zoom=clamp(zoom*k,1,3.3)
     cx+=(a-cx)*(1-old/zoom);cy+=(b-cy)*(1-old/zoom)
   }
-  function home(){cx=810;cy=450;zoom=1}
+  function home(){takeControl();cx=810;cy=450;zoom=1}
 
   function render(s,mask,t,X,gust){
     const plate=cache.get(s)
@@ -174,18 +205,24 @@ export function engine(canvas,update){
     c.drawImage(back,-200,0,2000,990)
     // Flow carried by the current is independent of the pigment field.
     const dy=s===4?8:6
-    for(let y=652;y<946;y+=dy){
+    for(let y=652;y<Math.min(946,top+canvas.height/scaleY);y+=dy){
+      if(y+dy<top)continue
       const wave=sin(time*1.66+y*.28)+sin(time*1.37+y*.07)
       const shift=wave*(2+(y-650)*.015)
       c.drawImage(back,0,y*back.height/990,back.width,dy*back.height/990,-200+shift,y,2000,dy)
     }
     const trains=[x-1740,x,x+1740].filter(a=>a>-650&&a<2190)
     current(c,p,s,time,car,trains)
+    ferry(c,p,s,time)
     for(const a of trains)c.drawImage(car,a-356,405+sin(time*15)*.43,800,160)
     c.save()
     const drift=sin(time*.84)*1.4+gust*2
     c.transform(1,-.0008*sin(time),-drift/900,1,drift,0)
-    c.drawImage(plants,-200,0,2000,990)
+    // The centre of the foreground plate is transparent. Composite the two banks separately.
+    for(const [start,width] of [[0,910],[1430,570]]){
+      if(left>start+width-200||left+canvas.width/scaleX<start-200)continue
+      c.drawImage(plants,start*plants.width/2000,0,width*plants.width/2000,plants.height,start-200,0,width,990)
+    }
     c.restore()
     if(!mask?.area||mask.area[0]<245&&mask.area[3]>226)people(c,p,s,time)
     life(c,p,s,time,gust)
@@ -223,20 +260,31 @@ export function engine(canvas,update){
     if(transition&&t-transition.start>=1.72){
       base=transition.to;transition=null;trim()
     }
+    // Slow travelling shots alternate between the ridge, waterfront and bridge.
+    if(touring&&auto){
+      const shots=[[1.39,1080,393],[1.72,476,621],[1.26,802,424],[1.62,1100,533]]
+      const [k,u,v]=shots[Math.floor((t-tourStart)/8)%shots.length]
+      const ease=1-Math.exp(-dt*.48)
+      zoom+=(k-zoom)*ease;cx+=(u-cx)*ease;cy+=(v-cy)*ease
+    }
     const intro=smooth(clamp(t/9.5,0,1))
     const a=canvas.width/canvas.height
     const h=(a<1?977:900)/(zoom*(1+(a<1?.015:.055)*(1-intro)))
-    const w=Math.min(Math.max(a,a>=1.25?1.68:a)*h,1980/zoom)
+    const w=Math.min(Math.max(a,a>=1.25?Math.min(1.68,a*1.06):a)*h,1980/zoom)
     const x0=(a<1?893:800)+(cx-810)-(a<1?-5:47)*(1-intro)+5*sin(.23*t)
     left=clamp(x0-w/2,-195,1795-w)
     top=clamp(cy-h*.5-19*(1-intro)+3*sin(.28*t)+(a<1?39:0),0,986-h)
+    if(!auto||!touring){
+      cx+=left+w/2-x0
+      cy+=top+h/2-(cy-19*(1-intro)+3*sin(.28*t)+(a<1?39:0))
+    }
     scaleX=canvas.width/w;scaleY=canvas.height/h
     const X=((t*66+680)%1740)-70
     const gust=smooth(clamp((t-3.2)/4,0,1))
     position(X)
     render(base,null,t,X,gust)
     if(transition){
-      wave(smooth((t-transition.start)/1.72),transition.flip)
+      wave(smooth((t-transition.start)/1.72),transition.flip,fields[transition.to])
       render(transition.to,field,t,X,gust)
     }else if(opening&&cache.has(1)&&t>4.1&&t<9.7){
       const u=(t-4.1)/5.6
@@ -258,6 +306,6 @@ export function engine(canvas,update){
       cost=n=framed=0
     }
   }
-  return {select,play,choose,begin,paint,clear,undo,pan,magnify,home,stopIntro,
+  return {select,play,choose,begin,paint,clear,undo,redo,pan,magnify,home,stopIntro,
     get state(){return {base,desired,auto,elapsed,zoom,quality,ready:[...cache.keys()],painted:[...masks.keys()],transition:transition?.to}}}
 }

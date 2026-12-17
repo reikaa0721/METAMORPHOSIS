@@ -39,7 +39,7 @@ i{height:26px;width:1px;background:#fff4df44;flex:none}
 #styles button.active:before{border-color:#fff6dc}
 #tools{padding:6px 12px;border-radius:32px;gap:5px}
 #tools button{font:14px Song,serif;border-radius:25px;height:36px;width:55px}
-#tools #undo,#tools #reset{width:36px}
+#tools #redo,#tools #undo,#tools #reset{width:36px}
 #tools i{margin:0 5px;height:18px}
 #size{accent-color:#ffefd1;cursor:pointer;width:110px;height:4px}
 #cursor{pointer-events:none;position:absolute;transform:translate(-50%,-50%);border:1px solid white;box-shadow:0 0 0 1px #0c182c80;border-radius:50%;display:none}
@@ -101,3 +101,4 @@ h1{font-size:36px}
 #dock{padding-block:5px}
 #caption button{height:30px}
 }
+@media(max-width:390px){#tools #reset,#tools #undo,#tools #redo{width:31px}#tools button{width:42px}#tools{gap:0}#size{width:14vw}}
