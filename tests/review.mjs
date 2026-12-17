@@ -94,6 +94,7 @@ try{
   stats.mix=await fps()
   await click('erase');await drag(430,244,646,312);await shot('erase')
   await click('undo');await shot('undo')
+  await click('redo');await shot('redo');await click('undo')
   await click('reset');await shot('reset')
   await click('brush')
   await click('audio');assert.equal(await page.getAttribute('#audio','aria-pressed'),'true');await click('audio')
